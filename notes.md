@@ -18,6 +18,14 @@ A C++ learning project. The goal is two-fold:
 - Makefile builds with `-std=c++17 -Wall -Wextra -Wpedantic`
 - **C++ concepts:** translation units, header vs source split, compiler warnings
 
+  Try this
+
+  make           # build
+  make run       # build + run
+  make clean     # nuke build artifacts
+  touch src/main.cpp && make    # only rebuilds the file that changed
+
+
 ### Stage 2 — Game core (logic only, no I/O)
 - A `Game` class holding the secret word and the guess history
 - A `judge(guess)` function returning per-letter feedback (Green / Yellow / Gray)
@@ -44,3 +52,19 @@ A C++ learning project. The goal is two-fold:
 
 ## C++ idioms log
 (We'll add notes here as we go — short reminders of "why this way and not that way".)
+
+### Stages 4 & 5 — quick recap
+- **File I/O with RAII**: `std::ifstream` opens in the ctor, closes in the dtor. No `close()` call needed; no leak on exceptions.
+- **`std::unordered_set` for O(1) lookup**, `std::vector` for O(1) indexed access. Two containers, same data — costs ~10 KB, worth it.
+- **Modern `<random>`**: `std::mt19937` engine + `std::uniform_int_distribution`. `std::random_device` seeds it. Avoid `rand()`/`srand()` — low quality and modulo-bias.
+- **Exceptions for "constructor failed"**: throw from `WordList` ctor on bad file; wrap the whole `main` body in one try/catch.
+- **ANSI escape codes**: `\x1b[30;42m … \x1b[0m` for "black text on green background, then reset." `isatty(STDOUT_FILENO)` lets us skip colors when piped.
+- **Separate test binary**: `tests/test_judge.cpp` links against `Game.o` only (no `main.o`, no `WordList.o`). Two pattern rules in the Makefile (`src/%.cpp` and `tests/%.cpp`) keep this clean.
+
+### Running
+```
+make           # build wordle
+make run       # play
+make test      # run the judge tests
+./wordle data/words.txt 42   # deterministic — same word every run
+```

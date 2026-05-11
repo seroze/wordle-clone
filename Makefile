@@ -1,30 +1,40 @@
 # --- Wordle clone — Makefile ---
 
-# Compiler and flags
 CXX      := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -Wpedantic -O2
+CXXFLAGS := -std=c++17 -Wall -Wextra -Wpedantic -O2 -Iinclude
 LDFLAGS  :=
 
-# Directories
-SRC_DIR := src
-OBJ_DIR := build
-BIN     := wordle
+SRC_DIR  := src
+TEST_DIR := tests
+OBJ_DIR  := build
 
-# Find every .cpp under src/ and compute matching .o under build/
-SRCS := $(wildcard $(SRC_DIR)/*.cpp)
-OBJS := $(patsubst $(SRC_DIR)/%.cpp,$(OBJ_DIR)/%.o,$(SRCS))
+# Reusable object files. Game.o is shared between the game and the tests.
+GAME_OBJ     := $(OBJ_DIR)/Game.o
+WORDLIST_OBJ := $(OBJ_DIR)/WordList.o
+MAIN_OBJ     := $(OBJ_DIR)/main.o
+TEST_OBJ     := $(OBJ_DIR)/test_judge.o
 
-# Default target — what `make` builds with no arguments
+WORDLE_OBJS := $(GAME_OBJ) $(WORDLIST_OBJ) $(MAIN_OBJ)
+TEST_OBJS   := $(GAME_OBJ) $(TEST_OBJ)
+
+BIN      := wordle
+TEST_BIN := test_judge
+
 all: $(BIN)
 
-# Link step: turn the object files into a final executable
-$(BIN): $(OBJS)
-	$(CXX) $(CXXFLAGS) $(OBJS) -o $@ $(LDFLAGS)
+$(BIN): $(WORDLE_OBJS)
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
 
-# Compile step: each .cpp becomes a .o
-# `| $(OBJ_DIR)` is an "order-only" prerequisite — make sure the dir exists,
-# but don't rebuild objects just because the dir's mtime changed.
+$(TEST_BIN): $(TEST_OBJS)
+	$(CXX) $(CXXFLAGS) $^ -o $@ $(LDFLAGS)
+
+# .cpp -> .o for src/. The order-only `| $(OBJ_DIR)` ensures build/ exists.
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp | $(OBJ_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+# .cpp -> .o for tests/. Two pattern rules, both targeting build/%.o — make
+# picks whichever has an existing prerequisite.
+$(OBJ_DIR)/%.o: $(TEST_DIR)/%.cpp | $(OBJ_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(OBJ_DIR):
@@ -33,7 +43,10 @@ $(OBJ_DIR):
 run: $(BIN)
 	./$(BIN)
 
-clean:
-	rm -rf $(OBJ_DIR) $(BIN)
+test: $(TEST_BIN)
+	./$(TEST_BIN)
 
-.PHONY: all run clean
+clean:
+	rm -rf $(OBJ_DIR) $(BIN) $(TEST_BIN)
+
+.PHONY: all run test clean
